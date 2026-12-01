@@ -1,0 +1,151 @@
+# One file for local runs and the cloud VM.
+#   Local:  docker compose up --build
+#   Server: docker compose pull && docker compose up -d --no-build   (images from Docker Hub)
+name: catalogshop
+
+x-db-healthcheck: &db-healthcheck
+  test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+  interval: 5s
+  timeout: 3s
+  retries: 10
+
+services:
+  # ---------- Databases: one per service, never shared ----------
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: users
+      POSTGRES_USER: users
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-users}
+    volumes: [user-db-data:/var/lib/postgresql/data]
+    healthcheck: *db-healthcheck
+    restart: unless-stopped
+
+  product-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: products
+      POSTGRES_USER: products
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:-products}
+    volumes: [product-db-data:/var/lib/postgresql/data]
+    healthcheck: *db-healthcheck
+    restart: unless-stopped
+
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:-orders}
+    volumes: [order-db-data:/var/lib/postgresql/data]
+    healthcheck: *db-healthcheck
+    restart: unless-stopped
+
+  # ---------- Microservices ----------
+  user-service:
+    build: { context: ., dockerfile: services/user-service/Dockerfile }
+    image: ${DOCKERHUB_USER:-catalogshop}/catalogshop-user-service:${TAG:-latest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://users:${USER_DB_PASSWORD:-users}@user-db:5432/users
+    depends_on:
+      user-db: { condition: service_healthy }
+    ports: ["127.0.0.1:8001:8000"]
+    restart: unless-stopped
+
+  product-service:
+    build: { context: ., dockerfile: services/product-service/Dockerfile }
+    image: ${DOCKERHUB_USER:-catalogshop}/catalogshop-product-service:${TAG:-latest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://products:${PRODUCT_DB_PASSWORD:-products}@product-db:5432/products
+    depends_on:
+      product-db: { condition: service_healthy }
+    ports: ["127.0.0.1:8002:8000"]
+    restart: unless-stopped
+
+  order-service:
+    build: { context: ., dockerfile: services/order-service/Dockerfile }
+    image: ${DOCKERHUB_USER:-catalogshop}/catalogshop-order-service:${TAG:-latest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://orders:${ORDER_DB_PASSWORD:-orders}@order-db:5432/orders
+      USER_SERVICE_URL: http://user-service:8000
+      PRODUCT_SERVICE_URL: http://product-service:8000
+    depends_on:
+      order-db: { condition: service_healthy }
+      user-service: { condition: service_started }
+      product-service: { condition: service_started }
+    ports: ["127.0.0.1:8003:8000"]
+    restart: unless-stopped
+
+  # Storefront UI + API gateway (nginx routes /api/<service> to each service)
+  web:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    image: ${DOCKERHUB_USER:-catalogshop}/catalogshop-web:${TAG:-latest}
+    depends_on: [user-service, product-service, order-service]
+    ports: ["${WEB_PORT:-8080}:80"]
+    restart: unless-stopped
+
+  # ---------- Observability ----------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    privileged: true
+    devices: ["/dev/kmsg"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes: [loki-data:/loki]
+    ports: ["127.0.0.1:3100:3100"]
+    restart: unless-stopped
+
+  # Reads every container's stdout from the Docker socket and ships it to Loki
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/catalogshop.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus, loki]
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+    restart: unless-stopped
+
+volumes:
+  user-db-data:
+  product-db-data:
+  order-db-data:
+  prometheus-data:
+  loki-data:
+  grafana-data:

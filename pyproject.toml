@@ -1,0 +1,14 @@
+# Lint and format settings for all Python code.
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# conftest sets DATABASE_URL before the app is imported.
+"**/tests/conftest.py" = ["E402"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "ecom_common"]

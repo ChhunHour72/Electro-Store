@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+frontend/dist/
+
+# AI assistant files: kept locally, never committed
+AGENTS.md
+CLAUDE.md
+.claude/

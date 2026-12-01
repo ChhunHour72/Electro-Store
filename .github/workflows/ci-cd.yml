@@ -1,0 +1,139 @@
+# Pull requests: lint + test + build.  Push to main: also publish images to Docker Hub and deploy.
+#
+# Repository settings (Settings > Secrets and variables > Actions):
+#   Variables: DOCKERHUB_USER                          (needed to publish)
+#              DEPLOY_HOST, DEPLOY_USER                (deploy runs only when DEPLOY_HOST is set)
+#   Secrets:   DOCKERHUB_TOKEN, DEPLOY_SSH_KEY
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and validate config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+      - name: Validate Prometheus config and alert rules
+        run: >
+          docker run --rm -v "$PWD/observability/prometheus:/etc/prometheus" --entrypoint promtool
+          prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
+      - name: Validate nginx gateway config
+        run: >
+          docker run --rm -v "$PWD/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+          nginx:1.27-alpine nginx -t
+
+  test:
+    name: Test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [user-service, product-service, order-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r services/${{ matrix.service }}/requirements.txt -r requirements-dev.txt
+      - name: Run tests
+        working-directory: services/${{ matrix.service }}
+        run: pytest -q
+
+  frontend:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build # type-checks, then bundles
+
+  images:
+    name: Publish ${{ matrix.image }} image
+    needs: [lint, test, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: user-service
+            dockerfile: services/user-service/Dockerfile
+          - image: product-service
+            dockerfile: services/product-service/Dockerfile
+          - image: order-service
+            dockerfile: services/order-service/Dockerfile
+          - image: web
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USER }}/catalogshop-${{ matrix.image }}:latest
+            ${{ vars.DOCKERHUB_USER }}/catalogshop-${{ matrix.image }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy to server
+    needs: images
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: http://${{ vars.DEPLOY_HOST }}:8080
+    steps:
+      - name: Pull the new images and restart
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/catalogshop
+            git pull --ff-only
+            export TAG=${{ github.sha }}
+            docker compose pull
+            docker compose up -d --no-build --remove-orphans
+            docker image prune -f
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            curl -sf "http://${{ vars.DEPLOY_HOST }}:8080/api/products" > /dev/null && exit 0
+            sleep 5
+          done
+          echo "Deployed app did not answer /api/products" && exit 1

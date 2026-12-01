@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Each service exposes /metrics (prometheus-fastapi-instrumentator + custom order counters)
+  - job_name: services
+    static_configs:
+      - targets: ["user-service:8000"]
+        labels: { service: user-service }
+      - targets: ["product-service:8000"]
+        labels: { service: product-service }
+      - targets: ["order-service:8000"]
+        labels: { service: order-service }
+
+  # Container CPU and memory
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
