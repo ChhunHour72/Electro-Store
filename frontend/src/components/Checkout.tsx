@@ -1,5 +1,8 @@
+import { CircleCheck, Minus, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, type Cart, type Order, type Product, type User } from "../api";
+import { categoryStyle } from "../lib/categories";
+import { cn } from "../lib/cn";
 import { formatPrice } from "../lib/format";
 import { Button, Card, ErrorText, Input, SectionTitle } from "./ui";
 
@@ -46,15 +49,23 @@ export function Checkout(props: Props) {
       <Account {...props} />
 
       <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4">
-        <SectionTitle>Cart</SectionTitle>
+        <div className="flex items-center gap-2">
+          <ShoppingCart aria-hidden="true" className="size-4 text-neutral-500" />
+          <SectionTitle>Your cart</SectionTitle>
+        </div>
+        {placed && lines.length === 0 && (
+          <div role="status" className="flex items-start gap-2 rounded-lg bg-green-50 p-3">
+            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-green-600" />
+            <p className="text-sm text-green-800">
+              Order #{placed.id} confirmed. Total{" "}
+              <span className="tabular-nums">{formatPrice(placed.total)}</span>.
+            </p>
+          </div>
+        )}
         {lines.length === 0 ? (
-          <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 px-4 py-8 text-center">
+            <ShoppingBag aria-hidden="true" className="size-8 text-neutral-300" />
             <p className="text-sm text-neutral-500">Your cart is empty.</p>
-            {placed && (
-              <p role="status" className="text-sm text-green-700">
-                Order #{placed.id} confirmed, {formatPrice(placed.total)}.
-              </p>
-            )}
             <a href="#catalog" className="text-sm font-medium text-blue-600 hover:underline">
               Browse products
             </a>
@@ -63,7 +74,8 @@ export function Checkout(props: Props) {
           <>
             <ul className="flex flex-col divide-y divide-neutral-100">
               {lines.map(({ product, quantity }) => (
-                <li key={product.id} className="flex items-center gap-3 py-2">
+                <li key={product.id} className="flex items-center gap-3 py-2.5">
+                  <CategoryThumb category={product.category} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{product.name}</p>
                     <p className="text-xs text-neutral-500 tabular-nums">
@@ -77,7 +89,7 @@ export function Checkout(props: Props) {
                       aria-label={`Remove one ${product.name}`}
                       onClick={() => props.onChangeQuantity(product.id, quantity - 1)}
                     >
-                      −
+                      <Minus aria-hidden="true" className="size-3.5" />
                     </Button>
                     <span className="w-6 text-center text-sm tabular-nums">{quantity}</span>
                     <Button
@@ -87,17 +99,21 @@ export function Checkout(props: Props) {
                       disabled={quantity >= product.stock}
                       onClick={() => props.onChangeQuantity(product.id, quantity + 1)}
                     >
-                      +
+                      <Plus aria-hidden="true" className="size-3.5" />
                     </Button>
                   </div>
                 </li>
               ))}
             </ul>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-neutral-600">Total</span>
-              <span className="font-semibold tabular-nums">{formatPrice(total)}</span>
+            <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
+              <span className="text-sm text-neutral-600">Total</span>
+              <span className="text-lg font-semibold tabular-nums">{formatPrice(total)}</span>
             </div>
-            <Button onClick={placeOrder} disabled={placing || userId === null}>
+            <Button
+              onClick={placeOrder}
+              disabled={placing || userId === null}
+              className="h-11 bg-blue-600 text-base hover:bg-blue-700"
+            >
               {placing ? "Placing order…" : "Place order"}
             </Button>
             {userId === null && (
@@ -108,6 +124,15 @@ export function Checkout(props: Props) {
         )}
       </div>
     </Card>
+  );
+}
+
+function CategoryThumb({ category }: { category: string }) {
+  const { icon: Icon, tile, iconClass } = categoryStyle(category);
+  return (
+    <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", tile)}>
+      <Icon aria-hidden="true" className={cn("size-5", iconClass)} />
+    </span>
   );
 }
 
