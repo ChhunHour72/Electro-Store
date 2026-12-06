@@ -1,7 +1,45 @@
 @import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Dark tactical palette from the CatalogSearch design spec. */
+@theme {
+  --font-sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-canvas: #0a0d10;
+  --color-surface: #11161c;
+  --color-raised: #171e26;
+  --color-line: #242f3b;
+  --color-line-strong: #3b4d61;
+  --color-fg: #e6edf3;
+  --color-muted: #8494a5;
+  --color-accent: #e5a00d;
+  --color-signal: #38bdf8;
+  --color-ok: #2dd4bf;
+  --color-warn: #f97316;
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(var(--color-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Monospace uppercase micro-label, e.g. CAT // PHONES. */
+@utility micro {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-neutral-50 text-neutral-900 antialiased;
+    @apply bg-canvas font-sans text-fg antialiased;
   }
 }

@@ -2,13 +2,13 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 import { ApiError } from "../api";
 import { cn } from "../lib/cn";
 
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+export const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const buttonVariants = {
-  primary: "bg-neutral-900 text-white hover:bg-neutral-800",
-  secondary: "bg-white text-neutral-900 ring-1 ring-neutral-200 hover:bg-neutral-50",
-  ghost: "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900",
+  primary: "bg-accent text-canvas hover:bg-accent/85",
+  secondary: "border border-line bg-raised text-fg hover:border-line-strong",
+  ghost: "text-muted hover:bg-raised hover:text-fg",
 };
 
 const buttonSizes = {
@@ -27,8 +27,9 @@ export function Button({ variant = "primary", size = "md", className, ...props }
     <button
       type="button"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-lg text-sm font-medium",
-        "disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center rounded-sm text-sm font-medium",
+        "transition-colors duration-150 ease-out",
+        "disabled:pointer-events-none disabled:opacity-40",
         focusRing,
         buttonVariants[variant],
         buttonSizes[size],
@@ -43,7 +44,8 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        "h-9 w-full rounded-lg bg-white px-3 text-sm ring-1 ring-neutral-200 placeholder:text-neutral-400",
+        "h-9 w-full rounded-sm border border-line bg-raised px-3 text-sm text-fg",
+        "placeholder:text-muted/70 hover:border-line-strong",
         focusRing,
         className,
       )}
@@ -52,16 +54,48 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   );
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
+/** A 1px bordered surface; `ticks` adds amber corner marks. */
+export function Panel({
+  className,
+  ticks = false,
+  children,
+}: {
+  className?: string;
+  ticks?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className={cn("rounded-xl bg-white shadow-2xs ring-1 ring-neutral-200", className)}>
+    <div className={cn("relative rounded-sm border border-line bg-surface", className)}>
+      {ticks && <CornerTicks />}
       {children}
     </div>
   );
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-base font-semibold text-balance">{children}</h2>;
+function CornerTicks() {
+  const tick = "pointer-events-none absolute size-2 border-accent";
+  return (
+    <>
+      <span aria-hidden="true" className={cn(tick, "-top-px -left-px border-t border-l")} />
+      <span aria-hidden="true" className={cn(tick, "-top-px -right-px border-t border-r")} />
+      <span aria-hidden="true" className={cn(tick, "-bottom-px -left-px border-b border-l")} />
+      <span aria-hidden="true" className={cn(tick, "-right-px -bottom-px border-r border-b")} />
+    </>
+  );
+}
+
+/** Monospace uppercase label, e.g. CAT // PHONES. */
+export function Micro({ className, children }: { className?: string; children: ReactNode }) {
+  return <span className={cn("micro text-muted", className)}>{children}</span>;
+}
+
+export function SectionTitle({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      {label && <Micro>{label}</Micro>}
+      <h2 className="text-base font-semibold text-balance">{children}</h2>
+    </div>
+  );
 }
 
 /** An error shown where the action happened, with the id to look up in Grafana. */
@@ -69,12 +103,10 @@ export function ErrorText({ error }: { error: unknown }) {
   const message = error instanceof Error ? error.message : "Something went wrong";
   const requestId = error instanceof ApiError ? error.requestId : null;
   return (
-    <p role="alert" className="text-sm text-pretty text-red-700">
+    <p role="alert" className="text-sm text-pretty text-red-400">
       {message}
       {requestId && (
-        <span className="mt-0.5 block font-mono text-xs text-red-600/80">
-          Request ID {requestId}
-        </span>
+        <span className="micro mt-1 block text-red-400/70">Request ID // {requestId}</span>
       )}
     </p>
   );

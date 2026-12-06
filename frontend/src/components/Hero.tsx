@@ -1,18 +1,26 @@
-import { Boxes, History, PackageCheck } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import type { Product } from "../api";
 import { categoryStyle } from "../lib/categories";
+import { cn } from "../lib/cn";
+import { focusRing, Micro, Panel } from "./ui";
 
-type Props = { categories: string[]; onShop: (category: string) => void };
+type Props = { products: Product[] | null; onShop: (category: string) => void };
 
-export function Hero({ categories, onShop }: Props) {
+export function Hero({ products, onShop }: Props) {
+  const counts = new Map<string, number>();
+  for (const p of products ?? []) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  const categories = [...counts.keys()].sort();
+  const inStock = (products ?? []).filter((p) => p.stock > 0).length;
+
   return (
-    <section className="overflow-hidden rounded-2xl bg-neutral-900 text-white">
-      <div className="flex flex-col gap-8 p-6 sm:p-10">
-        <div className="flex max-w-xl flex-col gap-3">
-          <p className="text-sm font-medium text-blue-400">Electronics store</p>
-          <h1 className="text-3xl font-semibold text-balance sm:text-4xl">
+    <Panel ticks className="overflow-hidden">
+      <div className="dot-grid flex flex-col gap-8 p-6 sm:p-10">
+        <div className="flex max-w-2xl flex-col gap-4">
+          <Micro className="text-accent">Electronics // Catalog terminal</Micro>
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
             Phones, laptops and audio gear you'll actually use
           </h1>
-          <p className="text-pretty text-neutral-300">
+          <p className="max-w-xl text-pretty text-muted">
             Apple, Samsung, Sony, Anker and more, with live stock so you always know what's
             available.
           </p>
@@ -21,16 +29,29 @@ export function Hero({ categories, onShop }: Props) {
         {categories.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {categories.map((category) => {
-              const { label, icon: Icon } = categoryStyle(category);
+              const { label, icon: Icon, iconClass } = categoryStyle(category);
               return (
                 <button
                   key={category}
                   type="button"
                   onClick={() => onShop(category)}
-                  className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-3 text-left text-sm font-medium hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+                  className={cn(
+                    "group flex flex-col gap-3 rounded-sm border border-line bg-surface/90 p-3 text-left",
+                    "transition-colors duration-150 ease-out hover:border-line-strong",
+                    focusRing,
+                  )}
                 >
-                  <Icon aria-hidden="true" className="size-5 text-blue-300" />
-                  {label}
+                  <div className="flex items-center justify-between">
+                    <Icon aria-hidden="true" strokeWidth={1.5} className={cn("size-5", iconClass)} />
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5"
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{label}</span>
+                    <Micro className="tabular-nums">{counts.get(category)} SKUs</Micro>
+                  </div>
                 </button>
               );
             })}
@@ -38,20 +59,22 @@ export function Hero({ categories, onShop }: Props) {
         )}
       </div>
 
-      <ul className="grid grid-cols-1 gap-3 border-t border-white/10 px-6 py-4 text-sm text-neutral-300 sm:grid-cols-3 sm:px-10">
-        <li className="flex items-center gap-2">
-          <Boxes aria-hidden="true" className="size-4 text-blue-300" />
-          Live stock levels
-        </li>
-        <li className="flex items-center gap-2">
-          <PackageCheck aria-hidden="true" className="size-4 text-blue-300" />
-          Stock reserved the moment you order
-        </li>
-        <li className="flex items-center gap-2">
-          <History aria-hidden="true" className="size-4 text-blue-300" />
-          Order history for every customer
-        </li>
-      </ul>
-    </section>
+      <dl className="grid grid-cols-1 border-t border-line sm:grid-cols-3">
+        <Readout label="Stock">
+          {products === null ? "—" : `${inStock}/${products.length} SKUs live`}
+        </Readout>
+        <Readout label="Reserve">Held on order</Readout>
+        <Readout label="History">Per customer</Readout>
+      </dl>
+    </Panel>
+  );
+}
+
+function Readout({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-2 border-line px-6 py-3 not-last:border-b sm:px-10 sm:not-last:border-r sm:not-last:border-b-0">
+      <dt className="micro shrink-0 text-accent">{label} //</dt>
+      <dd className="micro text-fg tabular-nums">{children}</dd>
+    </div>
   );
 }
