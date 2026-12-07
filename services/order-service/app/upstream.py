@@ -4,6 +4,7 @@ import logging
 
 import httpx
 
+from ecom_common.auth import SERVICE_TOKEN_HEADER, get_service_token
 from ecom_common.logs import request_id_var
 from ecom_common.web import REQUEST_ID_HEADER
 
@@ -74,7 +75,10 @@ class Upstream:
             )
 
     def _call(self, service: str, method: str, url: str, **kwargs) -> httpx.Response:
-        headers = {REQUEST_ID_HEADER: request_id_var.get()}
+        headers = {
+            REQUEST_ID_HEADER: request_id_var.get(),
+            SERVICE_TOKEN_HEADER: get_service_token(),
+        }
         try:
             return self.client.request(method, url, headers=headers, **kwargs)
         except httpx.HTTPError as exc:

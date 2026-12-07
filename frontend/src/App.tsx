@@ -1,6 +1,18 @@
-import { RotateCw, ShoppingCart, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
-import { api, type Cart, type Order, type Product, type User } from "./api";
+import { LogOut, RotateCw, Shield, ShoppingCart, Zap } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  api,
+  ApiError,
+  clearStoredToken,
+  getStoredToken,
+  setStoredToken,
+  type AuthResponse,
+  type Cart,
+  type Order,
+  type Product,
+  type User,
+} from "./api";
+import { AdminDashboard } from "./components/AdminDashboard";
 import { Catalog } from "./components/Catalog";
 import { Checkout } from "./components/Checkout";
 import { Hero } from "./components/Hero";
@@ -8,9 +20,14 @@ import { Orders } from "./components/Orders";
 import { Button, ErrorText, focusRing, Panel } from "./components/ui";
 import { cn } from "./lib/cn";
 
+function currentRoute(): "store" | "admin" {
+  return window.location.pathname.startsWith("/admin") ? "admin" : "store";
+}
+
 export function App() {
-  const [users, setUsers] = useState<User[] | null>(null);
-  const [userId, setUserId] = useState<number | null>(null);
+  const [route, setRoute] = useState<"store" | "admin">(currentRoute);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [products, setProducts] = useState<Product[] | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -18,22 +35,65 @@ export function App() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [ordersError, setOrdersError] = useState<unknown>(null);
 
-  useEffect(() => {
-    Promise.all([api.listUsers(), api.listProducts()])
-      .then(([loadedUsers, loadedProducts]) => {
-        setUsers(loadedUsers);
-        setUserId(loadedUsers[0]?.id ?? null);
-        setProducts(loadedProducts);
-      })
-      .catch(setLoadError);
+  const navigate = useCallback((path: "/" | "/admin") => {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, "", path);
+    }
+    setRoute(path === "/admin" ? "admin" : "store");
   }, []);
 
   useEffect(() => {
-    if (userId === null) return;
+    const onPopState = () => setRoute(currentRoute());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    api.listProducts().then(setProducts).catch(setLoadError);
+
+    if (!getStoredToken()) {
+      setAuthReady(true);
+      return;
+    }
+    api
+      .me()
+      .then(setUser)
+      .catch((err) => {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+          clearStoredToken();
+        }
+        setUser(null);
+      })
+      .finally(() => setAuthReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (route !== "store" || user === null) {
+      setOrders(null);
+      setOrdersError(null);
+      return;
+    }
     setOrders(null);
     setOrdersError(null);
-    api.listOrders(userId).then(setOrders).catch(setOrdersError);
-  }, [userId]);
+    // Customers are strictly scoped to their own orders by the backend;
+    // passing user.id keeps the storefront history personal even when signed in as admin.
+    api
+      .listOrders(user.role === "admin" ? user.id : undefined)
+      .then(setOrders)
+      .catch(setOrdersError);
+  }, [route, user]);
+
+  function handleAuthenticated(auth: AuthResponse) {
+    setStoredToken(auth.access_token);
+    setUser(auth.user);
+  }
+
+  function handleLogout() {
+    clearStoredToken();
+    setUser(null);
+    setOrders(null);
+    setOrdersError(null);
+  }
 
   const itemsInCart = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
 
@@ -60,31 +120,72 @@ export function App() {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-canvas/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <a href="#" className={cn("rounded-lg", focusRing)}>
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("/");
+            }}
+            className={cn("rounded-lg", focusRing)}
+          >
             <Logo />
           </a>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <LinkStatus state={link} />
-            <a
-              href="#cart"
-              aria-label={`Cart, ${itemsInCart} items`}
-              className={cn(
-                "relative flex h-9 items-center gap-2 rounded-full bg-fg px-3.5 text-sm font-medium text-white hover:bg-fg/85",
-                focusRing,
-              )}
-            >
-              <ShoppingCart aria-hidden="true" strokeWidth={1.75} className="size-4" />
-              <span className="hidden sm:inline">Cart</span>
-              <span className="rounded-full bg-white/20 px-1.5 text-xs tabular-nums">
-                {itemsInCart}
-              </span>
-            </a>
+            {route === "store" ? (
+              <Button
+                size="sm"
+                variant={user?.role === "admin" ? "secondary" : "ghost"}
+                onClick={() => navigate("/admin")}
+              >
+                <Shield aria-hidden="true" className="size-3.5" />
+                <span>Admin</span>
+              </Button>
+            ) : (
+              <Button size="sm" variant="secondary" onClick={() => navigate("/")}>
+                Storefront
+              </Button>
+            )}
+            {user !== null && (
+              <Button size="sm" variant="ghost" onClick={handleLogout} className="hidden sm:inline-flex">
+                <LogOut aria-hidden="true" className="size-3.5" />
+                <span>{user.name}</span>
+              </Button>
+            )}
+            {route === "store" && (
+              <a
+                href="#cart"
+                aria-label={`Cart, ${itemsInCart} items`}
+                className={cn(
+                  "relative flex h-9 items-center gap-2 rounded-full bg-fg px-3.5 text-sm font-medium text-white hover:bg-fg/85",
+                  focusRing,
+                )}
+              >
+                <ShoppingCart aria-hidden="true" strokeWidth={1.75} className="size-4" />
+                <span className="hidden sm:inline">Cart</span>
+                <span className="rounded-full bg-white/20 px-1.5 text-xs tabular-nums">
+                  {itemsInCart}
+                </span>
+              </a>
+            )}
           </div>
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-6 sm:px-6 sm:py-10">
-        {loadError !== null ? (
+        {route === "admin" ? (
+          authReady ? (
+            <AdminDashboard
+              user={user}
+              onAuthenticated={handleAuthenticated}
+              onLogout={handleLogout}
+              onBackToStore={() => navigate("/")}
+              onProductsChanged={setProducts}
+            />
+          ) : (
+            <p className="text-sm text-muted">Checking session…</p>
+          )
+        ) : loadError !== null ? (
           <Panel className="flex flex-col items-start gap-3 p-6">
             <span className="micro text-red-600">Store offline</span>
             <h1 className="text-lg font-semibold text-balance">The store could not load</h1>
@@ -106,15 +207,11 @@ export function App() {
                 onAdd={(p) => changeQuantity(p.id, (cart[p.id] ?? 0) + 1)}
               />
               <aside id="cart" className="scroll-mt-20 lg:sticky lg:top-22">
-                {users !== null && products !== null && (
+                {products !== null && authReady && (
                   <Checkout
-                    users={users}
-                    userId={userId}
-                    onSelectUser={setUserId}
-                    onUserCreated={(user) => {
-                      setUsers([...users, user]);
-                      setUserId(user.id);
-                    }}
+                    user={user}
+                    onAuthenticated={handleAuthenticated}
+                    onLogout={handleLogout}
                     products={products}
                     cart={cart}
                     onChangeQuantity={changeQuantity}
@@ -123,7 +220,25 @@ export function App() {
                 )}
               </aside>
             </div>
-            {userId !== null && <Orders orders={orders} error={ordersError} />}
+            {user !== null ? (
+              <Orders orders={orders} error={ordersError} />
+            ) : (
+              <section aria-labelledby="orders-title" className="flex flex-col gap-4">
+                <Panel className="flex flex-col items-start gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 id="orders-title" className="text-base font-semibold">
+                      Your order history
+                    </h2>
+                    <p className="text-sm text-muted">
+                      Sign in to see only your own orders and track your purchases.
+                    </p>
+                  </div>
+                  <a href="#cart" className="text-sm font-medium text-accent hover:underline">
+                    Sign in or register
+                  </a>
+                </Panel>
+              </section>
+            )}
           </>
         )}
       </main>

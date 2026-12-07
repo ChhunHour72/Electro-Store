@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.db import SessionDep, engine
 from app.models import Base, Product
 from app.schemas import ProductCreate, ProductOut, StockChange
+from ecom_common.auth import AdminOrServiceDep, AdminUserDep
 from ecom_common.web import setup_service
 
 SEED_FILE = Path(__file__).with_name("seed_products.json")
@@ -64,24 +65,30 @@ def get_product(product_id: int, session: SessionDep) -> Product:
 
 
 @app.post("/products", status_code=201, response_model=ProductOut)
-def create_product(body: ProductCreate, session: SessionDep) -> Product:
+def create_product(body: ProductCreate, _: AdminUserDep, session: SessionDep) -> Product:
     if session.scalar(select(Product).where(Product.sku == body.sku)):
         raise HTTPException(409, f"SKU {body.sku} already exists")
     product = Product(**body.model_dump())
     session.add(product)
     session.commit()
+    session.refresh(product)
     log.info("product created", extra={"product_id": product.id, "sku": product.sku})
     return product
 
 
 @app.post("/products/{product_id}/reserve", response_model=ProductOut)
-def reserve_stock(product_id: int, body: StockChange, session: SessionDep) -> Product:
-    """Take stock for an order. A single conditional UPDATE, so two orders cannot oversell."""
+def reserve_stock(
+    product_id: int, body: StockChange, _: AdminOrServiceDep, session: SessionDep
+) -> Product:
+    """Move stock from available to reserved. Atomic conditional UPDATE prevents overselling."""
     product = get_or_404(session, product_id)
     result = session.execute(
         update(Product)
         .where(Product.id == product_id, Product.stock >= body.quantity)
-        .values(stock=Product.stock - body.quantity)
+        .values(
+            stock=Product.stock - body.quantity,
+            reserved_stock=Product.reserved_stock + body.quantity,
+        )
     )
     if result.rowcount == 0:
         session.rollback()
@@ -99,15 +106,57 @@ def reserve_stock(product_id: int, body: StockChange, session: SessionDep) -> Pr
         )
     session.commit()
     session.refresh(product)
-    log.info("stock reserved", extra={"product_id": product_id, "quantity": body.quantity})
+    log.info(
+        "stock reserved",
+        extra={
+            "product_id": product_id,
+            "quantity": body.quantity,
+            "stock": product.stock,
+            "reserved_stock": product.reserved_stock,
+        },
+    )
     return product
 
 
 @app.post("/products/{product_id}/release", response_model=ProductOut)
-def release_stock(product_id: int, body: StockChange, session: SessionDep) -> Product:
-    """Return reserved stock when an order fails after reserving it."""
+def release_stock(
+    product_id: int, body: StockChange, _: AdminOrServiceDep, session: SessionDep
+) -> Product:
+    """Return reserved stock back to available stock."""
     product = get_or_404(session, product_id)
-    product.stock += body.quantity
+    result = session.execute(
+        update(Product)
+        .where(Product.id == product_id, Product.reserved_stock >= body.quantity)
+        .values(
+            stock=Product.stock + body.quantity,
+            reserved_stock=Product.reserved_stock - body.quantity,
+        )
+    )
+    if result.rowcount == 0:
+        session.rollback()
+        session.refresh(product)
+        log.warning(
+            "insufficient reserved stock",
+            extra={
+                "product_id": product_id,
+                "requested": body.quantity,
+                "reserved": product.reserved_stock,
+            },
+        )
+        raise HTTPException(
+            409,
+            f"Only {product.reserved_stock} of {product.name} reserved, "
+            f"{body.quantity} requested to release",
+        )
     session.commit()
-    log.info("stock released", extra={"product_id": product_id, "quantity": body.quantity})
+    session.refresh(product)
+    log.info(
+        "stock released",
+        extra={
+            "product_id": product_id,
+            "quantity": body.quantity,
+            "stock": product.stock,
+            "reserved_stock": product.reserved_stock,
+        },
+    )
     return product

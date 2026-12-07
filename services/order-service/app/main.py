@@ -15,6 +15,7 @@ from app.db import SessionDep, engine
 from app.models import Base, Order, OrderItem
 from app.schemas import OrderCreate, OrderOut
 from app.upstream import Upstream, UpstreamError
+from ecom_common.auth import CurrentUserDep
 from ecom_common.web import setup_service
 
 log = logging.getLogger("orders")
@@ -45,10 +46,16 @@ UpstreamDep = Annotated[Upstream, Depends(get_upstream)]
 
 
 @app.post("/orders", status_code=201, response_model=OrderOut)
-def create_order(body: OrderCreate, session: SessionDep, upstream: UpstreamDep) -> Order:
+def create_order(
+    body: OrderCreate,
+    current_user: CurrentUserDep,
+    session: SessionDep,
+    upstream: UpstreamDep,
+) -> Order:
+    user_id = current_user.user_id
     reserved: list[tuple[int, int]] = []
     try:
-        upstream.get_user(body.user_id)
+        upstream.get_user(user_id)
         items = []
         for line in body.items:
             product = upstream.reserve(line.product_id, line.quantity)
@@ -62,7 +69,7 @@ def create_order(body: OrderCreate, session: SessionDep, upstream: UpstreamDep) 
                 )
             )
         order = Order(
-            user_id=body.user_id,
+            user_id=user_id,
             status="confirmed",
             total=sum((item.unit_price * item.quantity for item in items), Decimal("0")),
             items=items,
@@ -75,7 +82,7 @@ def create_order(body: OrderCreate, session: SessionDep, upstream: UpstreamDep) 
         log.warning(
             "order rejected: %s",
             exc.detail,
-            extra={"reason": exc.reason, "user_id": body.user_id},
+            extra={"reason": exc.reason, "user_id": user_id},
         )
         raise HTTPException(exc.status_code, exc.detail) from exc
     except Exception:
@@ -97,16 +104,22 @@ def release_all(upstream: Upstream, reserved: list[tuple[int, int]]) -> None:
 
 
 @app.get("/orders", response_model=list[OrderOut])
-def list_orders(session: SessionDep, user_id: int | None = None) -> list[Order]:
+def list_orders(
+    current_user: CurrentUserDep, session: SessionDep, user_id: int | None = None
+) -> list[Order]:
     query = select(Order).order_by(Order.id.desc())
-    if user_id is not None:
+    if current_user.role != "admin":
+        query = query.where(Order.user_id == current_user.user_id)
+    elif user_id is not None:
         query = query.where(Order.user_id == user_id)
     return list(session.scalars(query))
 
 
 @app.get("/orders/{order_id}", response_model=OrderOut)
-def get_order(order_id: int, session: SessionDep) -> Order:
+def get_order(order_id: int, current_user: CurrentUserDep, session: SessionDep) -> Order:
     order = session.get(Order, order_id)
     if order is None:
         raise HTTPException(404, f"Order {order_id} not found")
+    if current_user.role != "admin" and order.user_id != current_user.user_id:
+        raise HTTPException(403, "Not allowed to view this order")
     return order

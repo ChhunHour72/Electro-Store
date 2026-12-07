@@ -13,6 +13,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
+      "/api/auth": service(8001),
       "/api/users": service(8001),
       "/api/products": service(8002),
       "/api/orders": service(8003),

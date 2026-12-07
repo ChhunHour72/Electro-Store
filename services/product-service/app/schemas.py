@@ -16,6 +16,7 @@ class ProductOut(ProductCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    reserved_stock: int
 
 
 class StockChange(BaseModel):
