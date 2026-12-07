@@ -1,10 +1,10 @@
-import { Check, Search, ShoppingCart } from "lucide-react";
+import { Check, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import type { Cart, Product } from "../api";
 import { categoryStyle } from "../lib/categories";
 import { cn } from "../lib/cn";
 import { formatPrice } from "../lib/format";
-import { Button, Card, Input } from "./ui";
+import { Badge, Button, focusRing, Input, Micro, Panel } from "./ui";
 
 type Props = {
   products: Product[] | null;
@@ -25,51 +25,55 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
   );
 
   return (
-    <section id="catalog" aria-labelledby="catalog-title" className="flex scroll-mt-20 flex-col gap-4">
+    <section aria-labelledby="catalog-title" id="catalog" className="flex scroll-mt-20 flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 id="catalog-title" className="text-xl font-semibold text-balance">
+        <div className="flex flex-col gap-0.5">
+          <Micro>Catalog</Micro>
+          <h2 id="catalog-title" className="text-2xl font-semibold text-balance">
             {category === null ? "All products" : categoryStyle(category).label}
+            {products !== null && (
+              <span className="ml-2 font-sans text-sm font-normal tracking-normal text-muted tabular-nums">
+                {visible.length} {visible.length === 1 ? "item" : "items"}
+              </span>
+            )}
           </h2>
-          {products !== null && (
-            <p className="text-sm text-neutral-500 tabular-nums">
-              {visible.length} {visible.length === 1 ? "item" : "items"}
-            </p>
-          )}
         </div>
         <div className="relative sm:w-72">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400"
+            strokeWidth={1.75}
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
           />
           <Input
             type="search"
             aria-label="Search products"
-            placeholder="Search by name or brand"
+            placeholder="Search name or brand"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-9"
+            className="pl-10"
           />
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
         {[null, ...categories].map((value) => {
-          const style = value === null ? null : categoryStyle(value);
-          const Icon = style?.icon;
           const active = category === value;
           return (
-            <Button
+            <button
               key={value ?? "all"}
-              size="sm"
-              variant={active ? "primary" : "secondary"}
+              type="button"
               aria-pressed={active}
               onClick={() => onCategoryChange(value)}
-              className="h-8 rounded-full px-3"
+              className={cn(
+                "h-8 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 ease-out",
+                active
+                  ? "border-fg bg-fg text-white"
+                  : "border-line text-muted hover:border-line-strong hover:text-fg",
+                focusRing,
+              )}
             >
-              {Icon && <Icon aria-hidden="true" className="size-3.5" />}
-              {style?.label ?? "All"}
-            </Button>
+              {value === null ? "All" : categoryStyle(value).label}
+            </button>
           );
         })}
       </div>
@@ -81,9 +85,11 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
           ))}
         </ProductGrid>
       ) : visible.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <Search aria-hidden="true" className="size-8 text-neutral-300" />
-          <p className="text-sm text-neutral-600">No products match your search.</p>
+        <Panel className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-raised">
+            <Search aria-hidden="true" strokeWidth={1.5} className="size-5 text-muted" />
+          </span>
+          <p className="text-sm text-muted">No products match your search.</p>
           <Button
             variant="secondary"
             onClick={() => {
@@ -93,7 +99,7 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
           >
             Clear filters
           </Button>
-        </Card>
+        </Panel>
       ) : (
         <ProductGrid>
           {visible.map((product) => (
@@ -111,7 +117,9 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
 }
 
 function ProductGrid({ children }: { children: React.ReactNode }) {
-  return <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>;
+  return (
+    <ul className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>
+  );
 }
 
 function ProductCard({
@@ -123,82 +131,66 @@ function ProductCard({
   inCart: number;
   onAdd: () => void;
 }) {
-  const style = categoryStyle(product.category);
-  const Icon = style.icon;
+  const { label, icon: Icon } = categoryStyle(product.category);
   const soldOut = product.stock === 0;
   const canAdd = product.stock - inCart > 0;
 
   return (
-    <li>
-      <Card className="flex h-full flex-col overflow-hidden hover:shadow-md">
-        <div className={cn("relative flex h-40 items-center justify-center", style.tile)}>
-          <Icon aria-hidden="true" strokeWidth={1.25} className={cn("size-16", style.iconClass)} />
-          {soldOut ? (
-            <Badge className="bg-neutral-900 text-white">Sold out</Badge>
-          ) : product.stock <= 3 ? (
-            <Badge className="bg-amber-100 text-amber-800">Only {product.stock} left</Badge>
-          ) : null}
-        </div>
+    <li className="group flex flex-col">
+      <div className="relative flex aspect-[4/3] items-center justify-center rounded-2xl bg-raised transition-colors duration-150 ease-out group-hover:bg-[#efeff2]">
+        <Icon aria-hidden="true" strokeWidth={1} className="size-20 text-fg/70" />
+        {soldOut ? (
+          <Badge className="absolute top-3 left-3 bg-surface">Sold out</Badge>
+        ) : product.stock <= 3 ? (
+          <Badge tone="warn" className="absolute top-3 left-3">
+            Only {product.stock} left
+          </Badge>
+        ) : null}
+      </div>
 
-        <div className="flex flex-1 flex-col gap-1 p-4">
-          <p className="text-xs text-neutral-500">
-            {product.brand} · {style.label}
+      <div className="mt-3.5 flex flex-1 flex-col px-0.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="truncate font-medium text-muted">{product.brand}</span>
+          <span className="shrink-0 text-muted/70">{label}</span>
+        </div>
+        <h3 className="mt-1 line-clamp-2 min-h-10 font-sans text-[15px] leading-snug font-medium tracking-normal text-pretty">
+          {product.name}
+        </h3>
+        <div className="mt-auto flex items-baseline justify-between gap-2 pt-2.5">
+          <p className="font-mono text-base font-semibold tabular-nums">
+            {formatPrice(product.price)}
           </p>
-          <h3 className="line-clamp-2 min-h-10 text-sm font-medium text-pretty">{product.name}</h3>
-          <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
-            <p className="text-lg font-semibold tabular-nums">{formatPrice(product.price)}</p>
-            {!soldOut && (
-              <p className="text-xs text-neutral-500 tabular-nums">{product.stock} in stock</p>
-            )}
-          </div>
-          <Button
-            variant={inCart > 0 ? "secondary" : "primary"}
-            disabled={!canAdd}
-            onClick={onAdd}
-            className="mt-3 w-full"
-          >
-            {inCart > 0 ? (
-              <>
-                <Check aria-hidden="true" className="size-4 text-green-600" />
-                In cart ({inCart}) · add another
-              </>
-            ) : (
-              <>
-                <ShoppingCart aria-hidden="true" className="size-4" />
-                {soldOut ? "Sold out" : "Add to cart"}
-              </>
-            )}
-          </Button>
+          <span className="text-xs text-muted tabular-nums">
+            {soldOut ? "Out of stock" : `${product.stock} in stock`}
+          </span>
         </div>
-      </Card>
+        <Button variant="secondary" disabled={!canAdd} onClick={onAdd} className="mt-3 w-full">
+          {inCart > 0 ? (
+            <>
+              <Check aria-hidden="true" strokeWidth={2} className="size-4 text-ok" />
+              In cart ({inCart}) · add another
+            </>
+          ) : (
+            <>
+              <Plus aria-hidden="true" strokeWidth={1.75} className="size-4" />
+              {soldOut ? "Sold out" : "Add to cart"}
+            </>
+          )}
+        </Button>
+      </div>
     </li>
-  );
-}
-
-function Badge({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "absolute top-3 left-3 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
-        className,
-      )}
-    >
-      {children}
-    </span>
   );
 }
 
 function SkeletonCard() {
   return (
-    <li aria-hidden="true">
-      <Card className="overflow-hidden">
-        <div className="h-40 bg-neutral-100" />
-        <div className="flex flex-col gap-2 p-4">
-          <div className="h-3 w-24 rounded bg-neutral-100" />
-          <div className="h-4 w-3/4 rounded bg-neutral-100" />
-          <div className="mt-4 h-9 rounded-lg bg-neutral-100" />
-        </div>
-      </Card>
+    <li aria-hidden="true" className="flex flex-col">
+      <div className="aspect-[4/3] rounded-2xl bg-raised" />
+      <div className="mt-3.5 flex flex-col gap-2 px-0.5">
+        <div className="h-3 w-20 rounded-md bg-raised" />
+        <div className="h-4 w-3/4 rounded-md bg-raised" />
+        <div className="mt-3 h-10 rounded-full bg-raised" />
+      </div>
     </li>
   );
 }

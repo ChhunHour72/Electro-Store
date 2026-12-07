@@ -1,10 +1,10 @@
-import { CircleCheck, Minus, Plus, ShoppingBag, ShoppingCart } from "lucide-react";
+import { CircleCheck, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, type Cart, type Order, type Product, type User } from "../api";
 import { categoryStyle } from "../lib/categories";
 import { cn } from "../lib/cn";
 import { formatPrice } from "../lib/format";
-import { Button, Card, ErrorText, Input, SectionTitle } from "./ui";
+import { Button, ErrorText, Input, Panel, SectionTitle, focusRing } from "./ui";
 
 type Props = {
   users: User[];
@@ -45,44 +45,45 @@ export function Checkout(props: Props) {
   }
 
   return (
-    <Card className="flex flex-col gap-5 p-4">
+    <Panel className="flex flex-col gap-5 p-5">
       <Account {...props} />
 
-      <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4">
-        <div className="flex items-center gap-2">
-          <ShoppingCart aria-hidden="true" className="size-4 text-neutral-500" />
-          <SectionTitle>Your cart</SectionTitle>
-        </div>
+      <div className="flex flex-col gap-4 border-t border-line pt-5">
+        <SectionTitle label={`${lines.length} ${lines.length === 1 ? "product" : "products"}`}>
+          Your cart
+        </SectionTitle>
         {placed && lines.length === 0 && (
-          <div role="status" className="flex items-start gap-2 rounded-lg bg-green-50 p-3">
-            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-green-600" />
-            <p className="text-sm text-green-800">
-              Order #{placed.id} confirmed. Total{" "}
-              <span className="tabular-nums">{formatPrice(placed.total)}</span>.
-            </p>
+          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ok" />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium text-ok">Order #{placed.id} confirmed</span>
+              <p className="text-sm text-muted">
+                Total <span className="font-mono tabular-nums">{formatPrice(placed.total)}</span>
+              </p>
+            </div>
           </div>
         )}
         {lines.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-neutral-200 px-4 py-8 text-center">
-            <ShoppingBag aria-hidden="true" className="size-8 text-neutral-300" />
-            <p className="text-sm text-neutral-500">Your cart is empty.</p>
-            <a href="#catalog" className="text-sm font-medium text-blue-600 hover:underline">
+          <div className="flex flex-col items-center gap-2 rounded-xl bg-raised px-4 py-8 text-center">
+            <ShoppingBag aria-hidden="true" strokeWidth={1.5} className="size-7 text-muted" />
+            <p className="text-sm text-muted">Your cart is empty.</p>
+            <a href="#catalog" className="text-sm font-medium text-accent hover:underline">
               Browse products
             </a>
           </div>
         ) : (
           <>
-            <ul className="flex flex-col divide-y divide-neutral-100">
+            <ul className="flex flex-col divide-y divide-line">
               {lines.map(({ product, quantity }) => (
-                <li key={product.id} className="flex items-center gap-3 py-2.5">
+                <li key={product.id} className="flex items-center gap-3 py-3">
                   <CategoryThumb category={product.category} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{product.name}</p>
-                    <p className="text-xs text-neutral-500 tabular-nums">
+                    <p className="truncate text-sm font-medium">{product.name}</p>
+                    <p className="font-mono text-xs text-muted tabular-nums">
                       {formatPrice(product.price)} each
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center rounded-full border border-line">
                     <Button
                       size="icon"
                       variant="ghost"
@@ -91,7 +92,7 @@ export function Checkout(props: Props) {
                     >
                       <Minus aria-hidden="true" className="size-3.5" />
                     </Button>
-                    <span className="w-6 text-center text-sm tabular-nums">{quantity}</span>
+                    <span className="w-6 text-center font-mono text-sm tabular-nums">{quantity}</span>
                     <Button
                       size="icon"
                       variant="ghost"
@@ -105,33 +106,33 @@ export function Checkout(props: Props) {
                 </li>
               ))}
             </ul>
-            <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
-              <span className="text-sm text-neutral-600">Total</span>
-              <span className="text-lg font-semibold tabular-nums">{formatPrice(total)}</span>
+            <div className="flex items-center justify-between border-t border-line pt-3">
+              <span className="text-sm font-medium text-muted">Total</span>
+              <span className="font-mono text-lg font-semibold tabular-nums">{formatPrice(total)}</span>
             </div>
             <Button
               onClick={placeOrder}
               disabled={placing || userId === null}
-              className="h-11 bg-blue-600 text-base hover:bg-blue-700"
+              className="h-11 w-full text-base"
             >
               {placing ? "Placing order…" : "Place order"}
             </Button>
             {userId === null && (
-              <p className="text-sm text-neutral-500">Create a customer to place an order.</p>
+              <p className="text-sm text-muted">Create a customer to place an order.</p>
             )}
             {error !== null && <ErrorText error={error} />}
           </>
         )}
       </div>
-    </Card>
+    </Panel>
   );
 }
 
 function CategoryThumb({ category }: { category: string }) {
-  const { icon: Icon, tile, iconClass } = categoryStyle(category);
+  const { icon: Icon } = categoryStyle(category);
   return (
-    <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", tile)}>
-      <Icon aria-hidden="true" className={cn("size-5", iconClass)} />
+    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised">
+      <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 text-fg/80" />
     </span>
   );
 }
@@ -162,7 +163,7 @@ function Account({ users, userId, onSelectUser, onUserCreated }: Props) {
   if (creating || users.length === 0) {
     return (
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <SectionTitle>New customer</SectionTitle>
+        <SectionTitle label="Customer">New customer</SectionTitle>
         <Input
           aria-label="Name"
           placeholder="Name"
@@ -197,7 +198,7 @@ function Account({ users, userId, onSelectUser, onUserCreated }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="customer" className="text-sm font-medium">
+      <label htmlFor="customer" className="micro text-muted">
         Ordering as
       </label>
       <div className="flex gap-2">
@@ -205,7 +206,7 @@ function Account({ users, userId, onSelectUser, onUserCreated }: Props) {
           id="customer"
           value={userId ?? ""}
           onChange={(e) => onSelectUser(Number(e.target.value))}
-          className="h-9 min-w-0 flex-1 rounded-lg bg-white px-2 text-sm ring-1 ring-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className={cn("h-10 min-w-0 flex-1 rounded-full border border-line bg-raised px-3 text-sm text-fg hover:border-line-strong", focusRing)}
         >
           {users.map((u) => (
             <option key={u.id} value={u.id}>

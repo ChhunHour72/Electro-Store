@@ -1,7 +1,43 @@
 @import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Light studio palette: white canvas, hairline borders, near-black ink, one blue accent. */
+@theme {
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-raised: #f5f5f7;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-fg: #111315;
+  --color-muted: #6b7280;
+  --color-accent: #2563eb;
+  --color-ok: #059669;
+  --color-warn: #c2410c;
+}
+
+/* Small secondary label, e.g. a brand name or a column heading. */
+@utility micro {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   body {
-    @apply bg-neutral-50 text-neutral-900 antialiased;
+    @apply bg-canvas font-sans text-fg antialiased selection:bg-fg selection:text-white;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
   }
 }
