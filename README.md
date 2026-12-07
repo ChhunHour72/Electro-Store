@@ -14,23 +14,23 @@ A small e-commerce store for electronics (phones, laptops, headphones, chargers,
 
 ```mermaid
 flowchart LR
-  browser([Browser / Postman / curl]) -->|:8080| web
+  browser(["Browser / Postman / curl"]) -->|":8080"| web
   subgraph app [Application]
     web["web<br/>nginx: storefront + /admin + API gateway"]
-    web -->|/api/auth, /api/users| users[user-service]
-    web -->|/api/products| products[product-service]
-    web -->|/api/orders| orders[order-service]
-    orders -->|GET /users/id (X-Service-Token)| users
-    orders -->|POST /products/id/reserve, /release| products
-    users --- udb[(user-db<br/>Postgres)]
-    products --- pdb[(product-db<br/>Postgres)]
-    orders --- odb[(order-db<br/>Postgres)]
+    web -->|"/api/auth, /api/users"| users["user-service"]
+    web -->|"/api/products"| products["product-service"]
+    web -->|"/api/orders"| orders["order-service"]
+    orders -->|"GET /users/id (X-Service-Token)"| users
+    orders -->|"POST /products/id/reserve, /release"| products
+    users --- udb[("user-db<br/>Postgres")]
+    products --- pdb[("product-db<br/>Postgres")]
+    orders --- odb[("order-db<br/>Postgres")]
   end
   subgraph obs [Observability]
-    prometheus[Prometheus] -->|scrape /metrics| users & products & orders
-    prometheus -->|scrape| cadvisor[cAdvisor<br/>container CPU/memory]
-    alloy[Grafana Alloy] -->|container stdout| loki[Loki]
-    grafana[Grafana :3000] --> prometheus & loki
+    prometheus["Prometheus"] -->|"scrape /metrics"| users & products & orders
+    prometheus -->|"scrape"| cadvisor["cAdvisor<br/>container CPU/memory"]
+    alloy["Grafana Alloy"] -->|"container stdout"| loki["Loki"]
+    grafana["Grafana :3000"] --> prometheus & loki
   end
 ```
 
