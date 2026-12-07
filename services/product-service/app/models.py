@@ -23,3 +23,4 @@ class Product(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     stock: Mapped[int]
     reserved_stock: Mapped[int] = mapped_column(default=0, server_default="0")
+    url_image: Mapped[str | None] = mapped_column(String(500), nullable=True)

@@ -1,9 +1,9 @@
 import { CircleCheck, LogOut, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { api, type AuthResponse, type Cart, type Order, type Product, type User } from "../api";
-import { categoryStyle } from "../lib/categories";
 import { formatPrice } from "../lib/format";
 import { AuthForm } from "./AuthForm";
+import { SafeProductImage } from "./SafeProductImage";
 import { Badge, Button, ErrorText, Micro, Panel, SectionTitle } from "./ui";
 
 type Props = {
@@ -108,7 +108,13 @@ export function Checkout({
             <ul className="flex flex-col divide-y divide-line">
               {lines.map(({ product, quantity }) => (
                 <li key={product.id} className="flex items-center gap-3 py-3">
-                  <CategoryThumb category={product.category} />
+                  <SafeProductImage
+                    src={product.url_image}
+                    alt={product.name}
+                    category={product.category}
+                    compact
+                    className="size-11 shrink-0 rounded-xl"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{product.name}</p>
                     <p className="font-mono text-xs text-muted tabular-nums">
@@ -159,14 +165,5 @@ export function Checkout({
         )}
       </div>
     </Panel>
-  );
-}
-
-function CategoryThumb({ category }: { category: string }) {
-  const { icon: Icon } = categoryStyle(category);
-  return (
-    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised">
-      <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 text-fg/80" />
-    </span>
   );
 }
