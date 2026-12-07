@@ -25,6 +25,7 @@ export type Product = {
   price: string;
   stock: number;
   reserved_stock: number;
+  url_image: string | null;
 };
 
 export type ProductCreate = {
@@ -34,7 +35,10 @@ export type ProductCreate = {
   category: string;
   price: string;
   stock: number;
+  url_image?: string | null;
 };
+
+export type ProductUpdate = Partial<ProductCreate>;
 
 export type Order = {
   id: number;
@@ -127,8 +131,14 @@ export const api = {
   me: () => request<User>("/users/me"),
   listUsers: () => request<User[]>("/users"),
   listProducts: () => request<Product[]>("/products"),
+  getProduct: (productId: number) => request<Product>(`/products/${productId}`),
   createProduct: (product: ProductCreate) =>
     request<Product>("/products", { method: "POST", body: JSON.stringify(product) }),
+  updateProduct: (productId: number, updates: ProductUpdate) =>
+    request<Product>(`/products/${productId}`, {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+    }),
   reserveStock: (productId: number, quantity: number) =>
     request<Product>(`/products/${productId}/reserve`, {
       method: "POST",

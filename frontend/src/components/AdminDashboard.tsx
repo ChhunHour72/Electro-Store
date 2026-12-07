@@ -3,6 +3,7 @@ import {
   Boxes,
   Lock,
   PackagePlus,
+  Pencil,
   ReceiptText,
   RotateCw,
   Search,
@@ -14,6 +15,7 @@ import { categoryStyle } from "../lib/categories";
 import { cn } from "../lib/cn";
 import { formatDate, formatPrice } from "../lib/format";
 import { AuthForm } from "./AuthForm";
+import { SafeProductImage } from "./SafeProductImage";
 import { Badge, Button, ErrorText, Input, Micro, Panel, SectionTitle, focusRing } from "./ui";
 
 type Props = {
@@ -21,6 +23,7 @@ type Props = {
   onAuthenticated: (auth: AuthResponse) => void;
   onLogout: () => void;
   onBackToStore: () => void;
+  onEditProduct: (productId: number) => void;
   onProductsChanged: (products: Product[]) => void;
 };
 
@@ -31,6 +34,7 @@ export function AdminDashboard({
   onAuthenticated,
   onLogout,
   onBackToStore,
+  onEditProduct,
   onProductsChanged,
 }: Props) {
   const [tab, setTab] = useState<AdminTab>("inventory");
@@ -155,7 +159,7 @@ export function AdminDashboard({
             allowRegister={false}
             label="Admin access"
             loginTitle="Admin Dashboard sign in"
-            hint="Sign in with an administrator account to manage stock reservations and view all customer orders."
+            hint="Sign in with an administrator account to manage products, stock reservations, and customer orders."
             onAuthenticated={onAuthenticated}
           />
         </Panel>
@@ -197,7 +201,7 @@ export function AdminDashboard({
           <Micro>Operations</Micro>
           <h1 className="text-2xl font-semibold sm:text-3xl">Admin Dashboard</h1>
           <p className="mt-1 text-sm text-muted">
-            Reserve or release product inventory and inspect all customer orders.
+            Edit products, manage inventory reservations, and inspect all customer orders.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +237,7 @@ export function AdminDashboard({
             aria-selected={tab === "inventory"}
             onClick={() => setTab("inventory")}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+              "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
               focusRing,
               tab === "inventory"
                 ? "bg-fg text-white"
@@ -249,7 +253,7 @@ export function AdminDashboard({
             aria-selected={tab === "orders"}
             onClick={() => setTab("orders")}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
+              "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
               focusRing,
               tab === "orders"
                 ? "bg-fg text-white"
@@ -329,7 +333,7 @@ export function AdminDashboard({
           )}
 
           <Panel className="overflow-x-auto">
-            <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-raised/60">
                   <th className="px-4 py-3 font-medium">
@@ -348,7 +352,7 @@ export function AdminDashboard({
                     <Micro>Reserved</Micro>
                   </th>
                   <th className="px-4 py-3 text-right font-medium">
-                    <Micro>Stock actions</Micro>
+                    <Micro>Actions</Micro>
                   </th>
                 </tr>
               </thead>
@@ -360,10 +364,21 @@ export function AdminDashboard({
                   return (
                     <tr key={product.id} className="hover:bg-raised/35">
                       <td className="px-4 py-3">
-                        <p className="font-medium">{product.name}</p>
-                        <p className="font-mono text-xs text-muted">
-                          {product.brand} · {product.sku}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <SafeProductImage
+                            src={product.url_image}
+                            alt={product.name}
+                            category={product.category}
+                            compact
+                            className="size-11 shrink-0 rounded-xl"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium">{product.name}</p>
+                            <p className="font-mono text-xs text-muted">
+                              {product.brand} · {product.sku}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <Badge>{style.label}</Badge>
@@ -389,6 +404,14 @@ export function AdminDashboard({
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => onEditProduct(product.id)}
+                          >
+                            <Pencil aria-hidden="true" className="size-3.5" />
+                            Edit
+                          </Button>
                           <input
                             type="number"
                             min={1}
@@ -564,6 +587,7 @@ function CreateProductPanel({ onCreated }: { onCreated: (product: Product) => vo
   const [category, setCategory] = useState("phones");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("10");
+  const [urlImage, setUrlImage] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -579,6 +603,7 @@ function CreateProductPanel({ onCreated }: { onCreated: (product: Product) => vo
         category: category.trim(),
         price: price.trim(),
         stock: Number.parseInt(stock, 10) || 0,
+        url_image: urlImage.trim() || null,
       });
       onCreated(product);
     } catch (e) {
@@ -593,10 +618,30 @@ function CreateProductPanel({ onCreated }: { onCreated: (product: Product) => vo
       <form onSubmit={submit} className="flex flex-col gap-4">
         <SectionTitle label="Catalogue">Create new product</SectionTitle>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Input placeholder="SKU (e.g. USB-C-100W)" required value={sku} onChange={(e) => setSku(e.target.value)} />
-          <Input placeholder="Product name" required value={name} onChange={(e) => setName(e.target.value)} />
-          <Input placeholder="Brand" required value={brand} onChange={(e) => setBrand(e.target.value)} />
-          <Input placeholder="Category (e.g. laptops)" required value={category} onChange={(e) => setCategory(e.target.value)} />
+          <Input
+            placeholder="SKU (e.g. USB-C-100W)"
+            required
+            value={sku}
+            onChange={(e) => setSku(e.target.value)}
+          />
+          <Input
+            placeholder="Product name"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Input
+            placeholder="Brand"
+            required
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+          />
+          <Input
+            placeholder="Category (e.g. laptops)"
+            required
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          />
           <Input
             placeholder="Price (e.g. 99.99)"
             type="number"
@@ -614,6 +659,23 @@ function CreateProductPanel({ onCreated }: { onCreated: (product: Product) => vo
             value={stock}
             onChange={(e) => setStock(e.target.value)}
           />
+          <div className="flex items-center gap-3 sm:col-span-3">
+            <Input
+              placeholder="Image URL (url_image, e.g. https://...)"
+              type="url"
+              value={urlImage}
+              onChange={(e) => setUrlImage(e.target.value)}
+            />
+            {urlImage.trim() && (
+              <SafeProductImage
+                src={urlImage}
+                alt={name || "Preview"}
+                category={category}
+                compact
+                className="size-10 shrink-0 rounded-xl border border-line"
+              />
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={saving}>

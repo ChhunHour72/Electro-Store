@@ -35,6 +35,86 @@ def test_catalogue_is_seeded_on_first_start(client):
 
     assert len(products) == len(json.loads(SEED_FILE.read_text()))
     assert all(p["reserved_stock"] == 0 for p in products)
+    assert all(p["url_image"] for p in products)
+
+
+def test_edit_product_patch_and_put(client):
+    first = create(client, url_image="https://example.com/cable.jpg")
+    second = create(client, sku="TEST-CABLE-2", url_image="   ")
+    assert first["url_image"] == "https://example.com/cable.jpg"
+    assert second["url_image"] is None
+
+    # Auth required
+    assert client.patch(f"/products/{first['id']}", json={"name": "Nope"}).status_code == 401
+    assert (
+        client.patch(
+            f"/products/{first['id']}",
+            json={"name": "Nope"},
+            headers=CUSTOMER_HEADERS,
+        ).status_code
+        == 403
+    )
+
+    # Partial PATCH updates selected fields and preserves others
+    patched = client.patch(
+        f"/products/{first['id']}",
+        json={
+            "name": "Braided USB-C Cable 2m",
+            "price": "14.99",
+            "stock": 12,
+            "url_image": "https://example.com/braided.jpg",
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert patched.status_code == 200
+    body = patched.json()
+    assert body["name"] == "Braided USB-C Cable 2m"
+    assert body["brand"] == "Test"
+    assert body["price"] == "14.99"
+    assert body["stock"] == 12
+    assert body["url_image"] == "https://example.com/braided.jpg"
+
+    # Duplicate SKU conflict on edit
+    dup = client.patch(
+        f"/products/{first['id']}",
+        json={"sku": second["sku"]},
+        headers=ADMIN_HEADERS,
+    )
+    assert dup.status_code == 409
+
+    # Full PUT replaces fields and allows clearing url_image
+    replaced = client.put(
+        f"/products/{first['id']}",
+        json={
+            "sku": "TEST-CABLE-V2",
+            "name": "Pro USB-C Cable",
+            "brand": "Anker",
+            "category": "chargers",
+            "price": "19.99",
+            "stock": 25,
+            "url_image": "",
+        },
+        headers=ADMIN_HEADERS,
+    )
+    assert replaced.status_code == 200
+    replaced_body = replaced.json()
+    assert replaced_body["sku"] == "TEST-CABLE-V2"
+    assert replaced_body["brand"] == "Anker"
+    assert replaced_body["category"] == "chargers"
+    assert replaced_body["stock"] == 25
+    assert replaced_body["url_image"] is None
+
+    # Unknown product and invalid values
+    assert (
+        client.patch("/products/999", json={"name": "Ghost"}, headers=ADMIN_HEADERS).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            f"/products/{first['id']}", json={"price": "-5"}, headers=ADMIN_HEADERS
+        ).status_code
+        == 422
+    )
 
 
 def test_filter_by_category_and_search(client):

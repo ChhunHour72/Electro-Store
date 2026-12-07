@@ -1,15 +1,119 @@
 [
-  {"sku": "SONY-WH1000XM5", "name": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones", "brand": "Sony", "category": "headphones", "price": "349.99", "stock": 15},
-  {"sku": "APPLE-AIRPODS-PRO2", "name": "Apple AirPods Pro (2nd generation) USB-C", "brand": "Apple", "category": "headphones", "price": "249.00", "stock": 20},
-  {"sku": "JBL-TUNE-520BT", "name": "JBL Tune 520BT Wireless On-Ear Headphones", "brand": "JBL", "category": "headphones", "price": "49.95", "stock": 40},
-  {"sku": "SAMSUNG-S24-256", "name": "Samsung Galaxy S24 256GB", "brand": "Samsung", "category": "phones", "price": "799.99", "stock": 10},
-  {"sku": "GOOGLE-PIXEL-8A", "name": "Google Pixel 8a 128GB", "brand": "Google", "category": "phones", "price": "499.00", "stock": 12},
-  {"sku": "APPLE-IPHONE15-128", "name": "Apple iPhone 15 128GB", "brand": "Apple", "category": "phones", "price": "799.00", "stock": 8},
-  {"sku": "ASUS-VIVOBOOK-15", "name": "ASUS Vivobook 15 (Core i5, 16GB, 512GB SSD)", "brand": "ASUS", "category": "laptops", "price": "549.00", "stock": 6},
-  {"sku": "LENOVO-THINKPAD-E14G5", "name": "Lenovo ThinkPad E14 Gen 5 (Ryzen 7, 16GB, 512GB SSD)", "brand": "Lenovo", "category": "laptops", "price": "879.00", "stock": 5},
-  {"sku": "APPLE-MBA13-M3", "name": "Apple MacBook Air 13-inch M3 (8GB, 256GB)", "brand": "Apple", "category": "laptops", "price": "1099.00", "stock": 2},
-  {"sku": "ANKER-NANO-20W", "name": "Anker Nano 20W USB-C Charger", "brand": "Anker", "category": "chargers", "price": "19.99", "stock": 60},
-  {"sku": "BASEUS-GAN-65W", "name": "Baseus 65W GaN 3-Port Charger", "brand": "Baseus", "category": "chargers", "price": "39.99", "stock": 30},
-  {"sku": "ANKER-POWERCORE-10K", "name": "Anker PowerCore 10000 Power Bank", "brand": "Anker", "category": "power-banks", "price": "25.99", "stock": 35},
-  {"sku": "XIAOMI-PB-20K", "name": "Xiaomi 20000mAh 22.5W Power Bank", "brand": "Xiaomi", "category": "power-banks", "price": "34.99", "stock": 25}
+  {
+    "sku": "SONY-WH1000XM5",
+    "name": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones",
+    "brand": "Sony",
+    "category": "headphones",
+    "price": "349.99",
+    "stock": 15,
+    "url_image": "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "APPLE-AIRPODS-PRO2",
+    "name": "Apple AirPods Pro (2nd generation) USB-C",
+    "brand": "Apple",
+    "category": "headphones",
+    "price": "249.00",
+    "stock": 20,
+    "url_image": "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "JBL-TUNE-520BT",
+    "name": "JBL Tune 520BT Wireless On-Ear Headphones",
+    "brand": "JBL",
+    "category": "headphones",
+    "price": "49.95",
+    "stock": 40,
+    "url_image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "SAMSUNG-S24-256",
+    "name": "Samsung Galaxy S24 256GB",
+    "brand": "Samsung",
+    "category": "phones",
+    "price": "799.99",
+    "stock": 10,
+    "url_image": "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "GOOGLE-PIXEL-8A",
+    "name": "Google Pixel 8a 128GB",
+    "brand": "Google",
+    "category": "phones",
+    "price": "499.00",
+    "stock": 12,
+    "url_image": "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "APPLE-IPHONE15-128",
+    "name": "Apple iPhone 15 128GB",
+    "brand": "Apple",
+    "category": "phones",
+    "price": "799.00",
+    "stock": 8,
+    "url_image": "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "ASUS-VIVOBOOK-15",
+    "name": "ASUS Vivobook 15 (Core i5, 16GB, 512GB SSD)",
+    "brand": "ASUS",
+    "category": "laptops",
+    "price": "549.00",
+    "stock": 6,
+    "url_image": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "LENOVO-THINKPAD-E14G5",
+    "name": "Lenovo ThinkPad E14 Gen 5 (Ryzen 7, 16GB, 512GB SSD)",
+    "brand": "Lenovo",
+    "category": "laptops",
+    "price": "879.00",
+    "stock": 5,
+    "url_image": "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "APPLE-MBA13-M3",
+    "name": "Apple MacBook Air 13-inch M3 (8GB, 256GB)",
+    "brand": "Apple",
+    "category": "laptops",
+    "price": "1099.00",
+    "stock": 2,
+    "url_image": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "ANKER-NANO-20W",
+    "name": "Anker Nano 20W USB-C Charger",
+    "brand": "Anker",
+    "category": "chargers",
+    "price": "19.99",
+    "stock": 60,
+    "url_image": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "BASEUS-GAN-65W",
+    "name": "Baseus 65W GaN 3-Port Charger",
+    "brand": "Baseus",
+    "category": "chargers",
+    "price": "39.99",
+    "stock": 30,
+    "url_image": "https://images.unsplash.com/photo-1615526675159-e248c3021d3f?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "ANKER-POWERCORE-10K",
+    "name": "Anker PowerCore 10000 Power Bank",
+    "brand": "Anker",
+    "category": "power-banks",
+    "price": "25.99",
+    "stock": 35,
+    "url_image": "https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    "sku": "XIAOMI-PB-20K",
+    "name": "Xiaomi 20000mAh 22.5W Power Bank",
+    "brand": "Xiaomi",
+    "category": "power-banks",
+    "price": "34.99",
+    "stock": 25,
+    "url_image": "https://images.unsplash.com/photo-1706275399524-813e89914e43?auto=format&fit=crop&w=800&q=80"
+  }
 ]
