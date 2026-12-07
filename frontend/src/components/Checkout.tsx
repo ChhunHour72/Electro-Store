@@ -4,7 +4,7 @@ import { api, type Cart, type Order, type Product, type User } from "../api";
 import { categoryStyle } from "../lib/categories";
 import { cn } from "../lib/cn";
 import { formatPrice } from "../lib/format";
-import { Button, ErrorText, Input, Micro, Panel, SectionTitle, focusRing } from "./ui";
+import { Button, ErrorText, Input, Panel, SectionTitle, focusRing } from "./ui";
 
 type Props = {
   users: User[];
@@ -45,27 +45,27 @@ export function Checkout(props: Props) {
   }
 
   return (
-    <Panel ticks className="flex flex-col gap-5 p-4">
+    <Panel className="flex flex-col gap-5 p-5">
       <Account {...props} />
 
-      <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <SectionTitle label={`Cart // ${lines.length} ${lines.length === 1 ? "line" : "lines"}`}>
+      <div className="flex flex-col gap-4 border-t border-line pt-5">
+        <SectionTitle label={`${lines.length} ${lines.length === 1 ? "product" : "products"}`}>
           Your cart
         </SectionTitle>
         {placed && lines.length === 0 && (
-          <div role="status" className="flex items-start gap-2 rounded-sm border border-ok/40 bg-ok/10 p-3">
+          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
             <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ok" />
             <div className="flex flex-col gap-0.5">
-              <Micro className="text-ok">Order #{placed.id} // Confirmed</Micro>
-              <p className="text-sm">
+              <span className="text-sm font-medium text-ok">Order #{placed.id} confirmed</span>
+              <p className="text-sm text-muted">
                 Total <span className="font-mono tabular-nums">{formatPrice(placed.total)}</span>
               </p>
             </div>
           </div>
         )}
         {lines.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed border-line px-4 py-8 text-center">
-            <ShoppingBag aria-hidden="true" strokeWidth={1.5} className="size-8 text-muted" />
+          <div className="flex flex-col items-center gap-2 rounded-xl bg-raised px-4 py-8 text-center">
+            <ShoppingBag aria-hidden="true" strokeWidth={1.5} className="size-7 text-muted" />
             <p className="text-sm text-muted">Your cart is empty.</p>
             <a href="#catalog" className="text-sm font-medium text-accent hover:underline">
               Browse products
@@ -75,15 +75,15 @@ export function Checkout(props: Props) {
           <>
             <ul className="flex flex-col divide-y divide-line">
               {lines.map(({ product, quantity }) => (
-                <li key={product.id} className="flex items-center gap-3 py-2.5">
+                <li key={product.id} className="flex items-center gap-3 py-3">
                   <CategoryThumb category={product.category} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{product.name}</p>
+                    <p className="truncate text-sm font-medium">{product.name}</p>
                     <p className="font-mono text-xs text-muted tabular-nums">
                       {formatPrice(product.price)} each
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center rounded-full border border-line">
                     <Button
                       size="icon"
                       variant="ghost"
@@ -107,13 +107,13 @@ export function Checkout(props: Props) {
               ))}
             </ul>
             <div className="flex items-center justify-between border-t border-line pt-3">
-              <Micro>Total</Micro>
-              <span className="font-mono text-lg font-semibold text-accent tabular-nums">{formatPrice(total)}</span>
+              <span className="text-sm font-medium text-muted">Total</span>
+              <span className="font-mono text-lg font-semibold tabular-nums">{formatPrice(total)}</span>
             </div>
             <Button
               onClick={placeOrder}
               disabled={placing || userId === null}
-              className="h-11 text-base"
+              className="h-11 w-full text-base"
             >
               {placing ? "Placing order…" : "Place order"}
             </Button>
@@ -129,10 +129,10 @@ export function Checkout(props: Props) {
 }
 
 function CategoryThumb({ category }: { category: string }) {
-  const { icon: Icon, iconClass } = categoryStyle(category);
+  const { icon: Icon } = categoryStyle(category);
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-line bg-raised">
-      <Icon aria-hidden="true" strokeWidth={1.5} className={cn("size-5", iconClass)} />
+    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised">
+      <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 text-fg/80" />
     </span>
   );
 }
@@ -163,7 +163,7 @@ function Account({ users, userId, onSelectUser, onUserCreated }: Props) {
   if (creating || users.length === 0) {
     return (
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <SectionTitle label="Customer // New">New customer</SectionTitle>
+        <SectionTitle label="Customer">New customer</SectionTitle>
         <Input
           aria-label="Name"
           placeholder="Name"
@@ -199,14 +199,14 @@ function Account({ users, userId, onSelectUser, onUserCreated }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor="customer" className="micro text-muted">
-        Customer // Ordering as
+        Ordering as
       </label>
       <div className="flex gap-2">
         <select
           id="customer"
           value={userId ?? ""}
           onChange={(e) => onSelectUser(Number(e.target.value))}
-          className={cn("h-9 min-w-0 flex-1 rounded-sm border border-line bg-raised px-2 text-sm text-fg hover:border-line-strong", focusRing)}
+          className={cn("h-10 min-w-0 flex-1 rounded-full border border-line bg-raised px-3 text-sm text-fg hover:border-line-strong", focusRing)}
         >
           {users.map((u) => (
             <option key={u.id} value={u.id}>

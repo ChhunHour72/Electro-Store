@@ -5,7 +5,7 @@ import { Catalog } from "./components/Catalog";
 import { Checkout } from "./components/Checkout";
 import { Hero } from "./components/Hero";
 import { Orders } from "./components/Orders";
-import { Button, ErrorText, focusRing, Micro, Panel } from "./components/ui";
+import { Button, ErrorText, focusRing, Panel } from "./components/ui";
 import { cn } from "./lib/cn";
 
 export function App() {
@@ -58,40 +58,35 @@ export function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-canvas/95">
+      <header className="sticky top-0 z-10 border-b border-line/80 bg-canvas/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <a href="#" className={cn("flex items-center gap-2.5 rounded-sm", focusRing)}>
-            <span className="flex size-8 items-center justify-center rounded-sm border border-accent/60 bg-accent/10">
-              <Zap aria-hidden="true" strokeWidth={1.5} className="size-4 text-accent" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight">CatalogShop</span>
-            <Micro className="hidden sm:inline">// Electronics</Micro>
+          <a href="#" className={cn("rounded-lg", focusRing)}>
+            <Logo />
           </a>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5">
             <LinkStatus state={link} />
             <a
               href="#cart"
               aria-label={`Cart, ${itemsInCart} items`}
               className={cn(
-                "relative flex size-10 items-center justify-center rounded-sm border border-line hover:border-line-strong",
+                "relative flex h-9 items-center gap-2 rounded-full bg-fg px-3.5 text-sm font-medium text-white hover:bg-fg/85",
                 focusRing,
               )}
             >
-              <ShoppingCart aria-hidden="true" strokeWidth={1.5} className="size-5" />
-              {itemsInCart > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-xs bg-accent px-1 font-mono text-xs font-semibold text-canvas tabular-nums">
-                  {itemsInCart}
-                </span>
-              )}
+              <ShoppingCart aria-hidden="true" strokeWidth={1.75} className="size-4" />
+              <span className="hidden sm:inline">Cart</span>
+              <span className="rounded-full bg-white/20 px-1.5 text-xs tabular-nums">
+                {itemsInCart}
+              </span>
             </a>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-6 sm:px-6 sm:py-10">
         {loadError !== null ? (
-          <Panel ticks className="flex flex-col items-start gap-3 p-6">
-            <Micro className="text-red-400">Link // Offline</Micro>
+          <Panel className="flex flex-col items-start gap-3 p-6">
+            <span className="micro text-red-600">Store offline</span>
             <h1 className="text-lg font-semibold text-balance">The store could not load</h1>
             <ErrorText error={loadError} />
             <Button variant="secondary" onClick={() => window.location.reload()}>
@@ -102,7 +97,7 @@ export function App() {
         ) : (
           <>
             <Hero products={products} onShop={shopCategory} />
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
               <Catalog
                 products={products}
                 cart={cart}
@@ -133,23 +128,51 @@ export function App() {
         )}
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 sm:flex-row sm:justify-between sm:px-6">
-          <Micro>CatalogShop // DevOps project 2026</Micro>
-          <Micro>User · Product · Order services</Micro>
+      <footer className="border-t border-line bg-[#fafafb]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-col gap-1.5">
+            <Logo small />
+            <p className="text-xs text-muted">
+              Electronics store built from user, product and order services.
+            </p>
+          </div>
+          <p className="text-xs text-muted">DevOps project 2026</p>
         </div>
       </footer>
     </div>
   );
 }
 
+function Logo({ small = false }: { small?: boolean }) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <span
+        className={cn(
+          "flex items-center justify-center rounded-lg bg-fg",
+          small ? "size-6" : "size-8",
+        )}
+      >
+        <Zap
+          aria-hidden="true"
+          strokeWidth={2}
+          className={cn("text-white", small ? "size-3.5" : "size-4")}
+        />
+      </span>
+      <span className={cn("font-display font-semibold tracking-tight", small ? "text-sm" : "text-base")}>
+        CatalogShop
+      </span>
+    </span>
+  );
+}
+
 /** Shows whether the first load through the gateway worked. */
 function LinkStatus({ state }: { state: "online" | "offline" | "connecting" }) {
-  const dot = { online: "bg-ok", offline: "bg-red-400", connecting: "bg-muted" }[state];
+  const dot = { online: "bg-emerald-500", offline: "bg-red-500", connecting: "bg-amber-500" }[state];
+  const label = { online: "Online", offline: "Offline", connecting: "Connecting" }[state];
   return (
-    <span className="hidden items-center gap-2 sm:flex">
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", dot)} />
-      <Micro>Link // {state}</Micro>
+    <span className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1.5 sm:inline-flex">
+      <span aria-hidden="true" className={cn("size-2 rounded-full", dot)} />
+      <span className="font-mono text-[11px] font-medium text-muted">{label}</span>
     </span>
   );
 }

@@ -1,10 +1,10 @@
-import { Check, Search, ShoppingCart } from "lucide-react";
+import { Check, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import type { Cart, Product } from "../api";
 import { categoryStyle } from "../lib/categories";
 import { cn } from "../lib/cn";
 import { formatPrice } from "../lib/format";
-import { Button, focusRing, Input, Micro, Panel } from "./ui";
+import { Badge, Button, focusRing, Input, Micro, Panel } from "./ui";
 
 type Props = {
   products: Product[] | null;
@@ -25,15 +25,15 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
   );
 
   return (
-    <section aria-labelledby="catalog-title" id="catalog" className="flex scroll-mt-20 flex-col gap-4">
+    <section aria-labelledby="catalog-title" id="catalog" className="flex scroll-mt-20 flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-0.5">
-          <Micro>Catalog // {category === null ? "All" : categoryStyle(category).label}</Micro>
-          <h2 id="catalog-title" className="text-xl font-semibold text-balance">
+          <Micro>Catalog</Micro>
+          <h2 id="catalog-title" className="text-2xl font-semibold text-balance">
             {category === null ? "All products" : categoryStyle(category).label}
             {products !== null && (
-              <span className="ml-2 font-mono text-sm font-normal text-muted tabular-nums">
-                [{visible.length}]
+              <span className="ml-2 font-sans text-sm font-normal tracking-normal text-muted tabular-nums">
+                {visible.length} {visible.length === 1 ? "item" : "items"}
               </span>
             )}
           </h2>
@@ -41,7 +41,8 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
         <div className="relative sm:w-72">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+            strokeWidth={1.75}
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
           />
           <Input
             type="search"
@@ -49,7 +50,7 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
             placeholder="Search name or brand"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-9"
+            className="pl-10"
           />
         </div>
       </div>
@@ -64,9 +65,9 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
               aria-pressed={active}
               onClick={() => onCategoryChange(value)}
               className={cn(
-                "micro h-7 rounded-sm border px-2.5 transition-colors duration-150 ease-out",
+                "h-8 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 ease-out",
                 active
-                  ? "border-accent bg-accent/10 text-accent"
+                  ? "border-fg bg-fg text-white"
                   : "border-line text-muted hover:border-line-strong hover:text-fg",
                 focusRing,
               )}
@@ -85,7 +86,9 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
         </ProductGrid>
       ) : visible.length === 0 ? (
         <Panel className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <Search aria-hidden="true" strokeWidth={1.5} className="size-8 text-muted" />
+          <span className="flex size-12 items-center justify-center rounded-full bg-raised">
+            <Search aria-hidden="true" strokeWidth={1.5} className="size-5 text-muted" />
+          </span>
           <p className="text-sm text-muted">No products match your search.</p>
           <Button
             variant="secondary"
@@ -114,7 +117,9 @@ export function Catalog({ products, cart, category, onCategoryChange, onAdd }: P
 }
 
 function ProductGrid({ children }: { children: React.ReactNode }) {
-  return <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>;
+  return (
+    <ul className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>
+  );
 }
 
 function ProductCard({
@@ -126,83 +131,66 @@ function ProductCard({
   inCart: number;
   onAdd: () => void;
 }) {
-  const style = categoryStyle(product.category);
-  const Icon = style.icon;
+  const { label, icon: Icon } = categoryStyle(product.category);
   const soldOut = product.stock === 0;
   const canAdd = product.stock - inCart > 0;
 
   return (
-    <li>
-      <Panel className="flex h-full flex-col transition-colors duration-150 ease-out hover:border-line-strong">
-        <div className="dot-grid relative flex h-40 items-center justify-center border-b border-line bg-raised/40">
-          <Icon aria-hidden="true" strokeWidth={1} className={cn("size-16", style.iconClass)} />
-          <Micro className="absolute top-3 left-3">Cat // {style.label}</Micro>
-          {soldOut ? (
-            <Tag className="border-line-strong text-muted">Sold out</Tag>
-          ) : product.stock <= 3 ? (
-            <Tag className="border-warn/60 text-warn">Low stock // {product.stock}</Tag>
-          ) : null}
-        </div>
+    <li className="group flex flex-col">
+      <div className="relative flex aspect-[4/3] items-center justify-center rounded-2xl bg-raised transition-colors duration-150 ease-out group-hover:bg-[#efeff2]">
+        <Icon aria-hidden="true" strokeWidth={1} className="size-20 text-fg/70" />
+        {soldOut ? (
+          <Badge className="absolute top-3 left-3 bg-surface">Sold out</Badge>
+        ) : product.stock <= 3 ? (
+          <Badge tone="warn" className="absolute top-3 left-3">
+            Only {product.stock} left
+          </Badge>
+        ) : null}
+      </div>
 
-        <div className="flex flex-1 flex-col gap-1 p-4">
-          <Micro>{product.brand}</Micro>
-          <h3 className="line-clamp-2 min-h-10 text-sm font-medium text-pretty">{product.name}</h3>
-          <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
-            <p className="font-mono text-lg font-semibold text-accent tabular-nums">
-              {formatPrice(product.price)}
-            </p>
-            <Micro className="tabular-nums">
-              {soldOut ? "Stk 0" : `Stk ${product.stock}`}
-            </Micro>
-          </div>
-          <Button
-            variant={inCart > 0 ? "secondary" : "primary"}
-            disabled={!canAdd}
-            onClick={onAdd}
-            className="mt-3 w-full"
-          >
-            {inCart > 0 ? (
-              <>
-                <Check aria-hidden="true" className="size-4 text-ok" />
-                In cart ({inCart}) · add another
-              </>
-            ) : (
-              <>
-                <ShoppingCart aria-hidden="true" className="size-4" />
-                {soldOut ? "Sold out" : "Add to cart"}
-              </>
-            )}
-          </Button>
+      <div className="mt-3.5 flex flex-1 flex-col px-0.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="truncate font-medium text-muted">{product.brand}</span>
+          <span className="shrink-0 text-muted/70">{label}</span>
         </div>
-      </Panel>
+        <h3 className="mt-1 line-clamp-2 min-h-10 font-sans text-[15px] leading-snug font-medium tracking-normal text-pretty">
+          {product.name}
+        </h3>
+        <div className="mt-auto flex items-baseline justify-between gap-2 pt-2.5">
+          <p className="font-mono text-base font-semibold tabular-nums">
+            {formatPrice(product.price)}
+          </p>
+          <span className="text-xs text-muted tabular-nums">
+            {soldOut ? "Out of stock" : `${product.stock} in stock`}
+          </span>
+        </div>
+        <Button variant="secondary" disabled={!canAdd} onClick={onAdd} className="mt-3 w-full">
+          {inCart > 0 ? (
+            <>
+              <Check aria-hidden="true" strokeWidth={2} className="size-4 text-ok" />
+              In cart ({inCart}) · add another
+            </>
+          ) : (
+            <>
+              <Plus aria-hidden="true" strokeWidth={1.75} className="size-4" />
+              {soldOut ? "Sold out" : "Add to cart"}
+            </>
+          )}
+        </Button>
+      </div>
     </li>
-  );
-}
-
-function Tag({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "micro absolute bottom-2.5 left-3 rounded-xs border bg-canvas/80 px-1.5 py-0.5 tabular-nums",
-        className,
-      )}
-    >
-      {children}
-    </span>
   );
 }
 
 function SkeletonCard() {
   return (
-    <li aria-hidden="true">
-      <Panel className="motion-safe:animate-pulse">
-        <div className="h-40 border-b border-line bg-raised/60" />
-        <div className="flex flex-col gap-2 p-4">
-          <div className="h-3 w-24 rounded-xs bg-raised" />
-          <div className="h-4 w-3/4 rounded-xs bg-raised" />
-          <div className="mt-4 h-9 rounded-sm bg-raised" />
-        </div>
-      </Panel>
+    <li aria-hidden="true" className="flex flex-col">
+      <div className="aspect-[4/3] rounded-2xl bg-raised" />
+      <div className="mt-3.5 flex flex-col gap-2 px-0.5">
+        <div className="h-3 w-20 rounded-md bg-raised" />
+        <div className="h-4 w-3/4 rounded-md bg-raised" />
+        <div className="mt-3 h-10 rounded-full bg-raised" />
+      </div>
     </li>
   );
 }
