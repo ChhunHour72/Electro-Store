@@ -1,24 +1,30 @@
-import { CircleCheck, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { api, type Cart, type Order, type Product, type User } from "../api";
+import { CircleCheck, LogOut, Minus, Plus, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { api, type AuthResponse, type Cart, type Order, type Product, type User } from "../api";
 import { categoryStyle } from "../lib/categories";
-import { cn } from "../lib/cn";
 import { formatPrice } from "../lib/format";
-import { Button, ErrorText, Input, Panel, SectionTitle, focusRing } from "./ui";
+import { AuthForm } from "./AuthForm";
+import { Badge, Button, ErrorText, Micro, Panel, SectionTitle } from "./ui";
 
 type Props = {
-  users: User[];
-  userId: number | null;
-  onSelectUser: (id: number) => void;
-  onUserCreated: (user: User) => void;
+  user: User | null;
+  onAuthenticated: (auth: AuthResponse) => void;
+  onLogout: () => void;
   products: Product[];
   cart: Cart;
   onChangeQuantity: (productId: number, quantity: number) => void;
   onOrderPlaced: (order: Order) => void;
 };
 
-export function Checkout(props: Props) {
-  const { products, cart, userId } = props;
+export function Checkout({
+  user,
+  onAuthenticated,
+  onLogout,
+  products,
+  cart,
+  onChangeQuantity,
+  onOrderPlaced,
+}: Props) {
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [placed, setPlaced] = useState<Order | null>(null);
@@ -29,14 +35,14 @@ export function Checkout(props: Props) {
   const total = lines.reduce((sum, l) => sum + Number(l.product.price) * l.quantity, 0);
 
   async function placeOrder() {
-    if (userId === null) return;
+    if (user === null) return;
     setPlacing(true);
     setError(null);
     setPlaced(null);
     try {
-      const order = await api.placeOrder(userId, cart);
+      const order = await api.placeOrder(cart);
       setPlaced(order);
-      props.onOrderPlaced(order);
+      onOrderPlaced(order);
     } catch (e) {
       setError(e);
     } finally {
@@ -46,14 +52,40 @@ export function Checkout(props: Props) {
 
   return (
     <Panel className="flex flex-col gap-5 p-5">
-      <Account {...props} />
+      {user === null ? (
+        <AuthForm
+          label="Customer account"
+          loginTitle="Sign in to order"
+          registerTitle="Create customer account"
+          hint="Sign in to place orders and view your own order history."
+          onAuthenticated={onAuthenticated}
+        />
+      ) : (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Micro>Signed in as</Micro>
+            <div className="mt-0.5 flex items-center gap-2">
+              <p className="truncate text-sm font-semibold">{user.name}</p>
+              {user.role === "admin" && <Badge tone="ok">Admin</Badge>}
+            </div>
+            <p className="truncate text-xs text-muted">{user.email}</p>
+          </div>
+          <Button size="sm" variant="secondary" onClick={onLogout}>
+            <LogOut aria-hidden="true" className="size-3.5" />
+            Sign out
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4 border-t border-line pt-5">
         <SectionTitle label={`${lines.length} ${lines.length === 1 ? "product" : "products"}`}>
           Your cart
         </SectionTitle>
         {placed && lines.length === 0 && (
-          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3"
+          >
             <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ok" />
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-ok">Order #{placed.id} confirmed</span>
@@ -88,7 +120,7 @@ export function Checkout(props: Props) {
                       size="icon"
                       variant="ghost"
                       aria-label={`Remove one ${product.name}`}
-                      onClick={() => props.onChangeQuantity(product.id, quantity - 1)}
+                      onClick={() => onChangeQuantity(product.id, quantity - 1)}
                     >
                       <Minus aria-hidden="true" className="size-3.5" />
                     </Button>
@@ -98,7 +130,7 @@ export function Checkout(props: Props) {
                       variant="ghost"
                       aria-label={`Add one ${product.name}`}
                       disabled={quantity >= product.stock}
-                      onClick={() => props.onChangeQuantity(product.id, quantity + 1)}
+                      onClick={() => onChangeQuantity(product.id, quantity + 1)}
                     >
                       <Plus aria-hidden="true" className="size-3.5" />
                     </Button>
@@ -108,17 +140,19 @@ export function Checkout(props: Props) {
             </ul>
             <div className="flex items-center justify-between border-t border-line pt-3">
               <span className="text-sm font-medium text-muted">Total</span>
-              <span className="font-mono text-lg font-semibold tabular-nums">{formatPrice(total)}</span>
+              <span className="font-mono text-lg font-semibold tabular-nums">
+                {formatPrice(total)}
+              </span>
             </div>
             <Button
               onClick={placeOrder}
-              disabled={placing || userId === null}
+              disabled={placing || user === null}
               className="h-11 w-full text-base"
             >
               {placing ? "Placing order…" : "Place order"}
             </Button>
-            {userId === null && (
-              <p className="text-sm text-muted">Create a customer to place an order.</p>
+            {user === null && (
+              <p className="text-sm text-muted">Sign in or register above to place an order.</p>
             )}
             {error !== null && <ErrorText error={error} />}
           </>
@@ -134,90 +168,5 @@ function CategoryThumb({ category }: { category: string }) {
     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-raised">
       <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 text-fg/80" />
     </span>
-  );
-}
-
-function Account({ users, userId, onSelectUser, onUserCreated }: Props) {
-  const [creating, setCreating] = useState(users.length === 0);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      onUserCreated(await api.createUser(name, email));
-      setName("");
-      setEmail("");
-      setCreating(false);
-    } catch (e) {
-      setError(e);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (creating || users.length === 0) {
-    return (
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <SectionTitle label="Customer">New customer</SectionTitle>
-        <Input
-          aria-label="Name"
-          placeholder="Name"
-          autoComplete="name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Input
-          aria-label="Email"
-          placeholder="Email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <div className="flex gap-2">
-          <Button type="submit" disabled={saving}>
-            {saving ? "Creating…" : "Create customer"}
-          </Button>
-          {users.length > 0 && (
-            <Button variant="ghost" onClick={() => setCreating(false)}>
-              Cancel
-            </Button>
-          )}
-        </div>
-        {error !== null && <ErrorText error={error} />}
-      </form>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor="customer" className="micro text-muted">
-        Ordering as
-      </label>
-      <div className="flex gap-2">
-        <select
-          id="customer"
-          value={userId ?? ""}
-          onChange={(e) => onSelectUser(Number(e.target.value))}
-          className={cn("h-10 min-w-0 flex-1 rounded-full border border-line bg-raised px-3 text-sm text-fg hover:border-line-strong", focusRing)}
-        >
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name} ({u.email})
-            </option>
-          ))}
-        </select>
-        <Button variant="secondary" onClick={() => setCreating(true)}>
-          New
-        </Button>
-      </div>
-    </div>
   );
 }

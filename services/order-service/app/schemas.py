@@ -11,7 +11,6 @@ class OrderItemIn(BaseModel):
 
 
 class OrderCreate(BaseModel):
-    user_id: int = Field(gt=0)
     items: list[OrderItemIn] = Field(min_length=1, max_length=20)
 
     @field_validator("items")

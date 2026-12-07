@@ -47,6 +47,11 @@ services:
     image: ${DOCKERHUB_USER:-catalogshop}/catalogshop-user-service:${TAG:-latest}
     environment:
       DATABASE_URL: postgresql+psycopg://users:${USER_DB_PASSWORD:-users}@user-db:5432/users
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-insecure-service-token-change-me}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      ADMIN_NAME: ${ADMIN_NAME:-Store Admin}
     depends_on:
       user-db: { condition: service_healthy }
     ports: ["127.0.0.1:8001:8000"]
@@ -57,6 +62,8 @@ services:
     image: ${DOCKERHUB_USER:-catalogshop}/catalogshop-product-service:${TAG:-latest}
     environment:
       DATABASE_URL: postgresql+psycopg://products:${PRODUCT_DB_PASSWORD:-products}@product-db:5432/products
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-insecure-service-token-change-me}
     depends_on:
       product-db: { condition: service_healthy }
     ports: ["127.0.0.1:8002:8000"]
@@ -69,6 +76,8 @@ services:
       DATABASE_URL: postgresql+psycopg://orders:${ORDER_DB_PASSWORD:-orders}@order-db:5432/orders
       USER_SERVICE_URL: http://user-service:8000
       PRODUCT_SERVICE_URL: http://product-service:8000
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-insecure-service-token-change-me}
     depends_on:
       order-db: { condition: service_healthy }
       user-service: { condition: service_started }
