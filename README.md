@@ -31,13 +31,15 @@ cp .env.example .env            # optional on your own machine; the defaults wor
 docker compose up --build -d
 ```
 
-| Open | URL | Login |
-|---|---|---|
-| Store | http://localhost:8080 | register any account |
-| Admin page | http://localhost:8080/admin | `admin` / `admin123` |
-| Grafana | http://localhost:3000 | `admin` / `admin` |
-| Prometheus | http://localhost:9090 | |
-| API docs | http://localhost:8001/docs (users), 8002 (products), 8003 (orders) | |
+| Open | URL |
+|---|---|
+| Store | http://localhost:8080 |
+| Admin page | http://localhost:8080/admin |
+| Grafana | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+| API docs | http://localhost:8001/docs (users), 8002 (products), 8003 (orders) |
+
+Logins are set in `.env`. Ask the team for them.
 
 Send some demo traffic to fill the dashboard (a few orders fail on purpose):
 
