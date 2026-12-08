@@ -5,7 +5,7 @@ A small online electronics store built as three microservices. It is our DevOps 
 | | Link |
 |---|---|
 | Live store | http://35.198.205.208:8080 |
-| Grafana | http://35.198.205.208:3000 |
+| Grafana | http://35.198.205.208:3000 (login shared privately with the team) |
 | Images | https://hub.docker.com/u/hengputh52 |
 
 ## What is inside
