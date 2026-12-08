@@ -101,7 +101,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(orders_created_total[1h]))",
+          "expr": "round(sum(increase(orders_created_total[1h])))",
           "refId": "A"
         }
       ],
@@ -155,7 +155,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(orders_failed_total[1h]))",
+          "expr": "round(sum(increase(orders_failed_total[1h])))",
           "refId": "A"
         }
       ],
