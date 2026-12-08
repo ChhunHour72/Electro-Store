@@ -24,7 +24,7 @@ The domain is the same as our Information Retrieval and Machine Learning project
 
 ## 2. Architecture
 
-*(Insert the architecture diagram: the Mermaid diagram in README.md renders on GitHub, or export it as an image.)*
+![CatalogShop architecture](architecture.png)
 
 The system has three business services, one gateway and an observability stack. Each runs in its own container.
 
